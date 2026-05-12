@@ -1,0 +1,163 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "responseNodes"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "71a73a9a-642d-407f-a0eb-c1b65b94f5a5",
+      "name": "When chat message received",
+      "webhookId": "7440af3f-2b8a-4e03-8895-599bc0c30a37"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1AQrpulcyvSJA_yyiryrLNon0_-6u89RBo_GcorJKSE8",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Página1",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        0
+      ],
+      "id": "36a183c6-3f37-4825-95cc-0825001bfd9a",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "TinfHewO5ludEA30",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "message": "={{$json[\"choices\"][0][\"message\"][\"content\"]}}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ],
+      "id": "6ee21db8-f3c9-4072-bd0c-a50f53b495df",
+      "name": "Respond to Chat"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer SUA_API_KEY_AQUI"
+            },
+            {}
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  {\n    model: \"llama-3.3-70b-versatile\",\n    messages: [\n      {\n        role: \"system\",\n        content: \"Você é a Lumi da Arcca. Responda de forma humana e profissional usando apenas a base.\"\n      },\n      {\n        role: \"user\",\n        content:\n          \"Pergunta: \" + $json.chatInput +\n          \"\\n\\nResposta da base: \" + $json.respostaBase +\n          \"\\n\\nReescreva de forma natural e curta.\"\n      }\n    ],\n    temperature: 0.3\n  }\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        624,
+        0
+      ],
+      "id": "5c49830a-b3d4-43b6-937b-afa9fab60ee0",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const chat = $node[\"When chat message received\"].json.chatInput;\n\nconst linhas = $input.all();\n\nconst match = linhas.find(item => {\n  const pergunta = item.json[\"Pergunta (O que o cliente diz)\"];\n  return pergunta?.toLowerCase().includes(chat.toLowerCase());\n});\n\nreturn [\n  {\n    json: {\n      chatInput: chat,\n      respostaBase: match\n        ? match.json[\"Resposta (O que a Lumi faz)\"]\n        : \"Não encontrei resposta na base.\"\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "11c41247-4634-4e32-8d6a-9d65bc0fda72",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Respond to Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "a9ba019f-8c38-4d5f-b39f-76795a92293b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ef97e097af9a129b583fe2aaa71479d8a364e4c3014697048ccfa5f9841be4d1"
+  },
+  "id": "TZOYAeRo2xSNlODN",
+  "tags": []
+}
